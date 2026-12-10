@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Streaming Demo</title>
+</head>
+<body>
+    <input type="text" id="prompt" placeholder="Enter your message">
+    <button id="generate">Generate</button>
+    <pre id="output"></pre>
+
+    <script>
+        const promptInput = document.getElementById("prompt");
+        const generateBtn = document.getElementById("generate");
+        const output = document.getElementById("output");
+
+        generateBtn.addEventListener("click", async () => {
+            const prompt = promptInput.value.trim();
+            if (!prompt) return;
+
+            output.textContent = "";
+            generateBtn.disabled = true;
+
+            try {
+                // example with event
+                // const source = new EventSource(`/stream?prompt=${encodeURIComponent(prompt)}`);
+                // source.onmessage = (event) => {
+                //     output.textContent += event.data;
+                // };
+                // source.onerror = () => {
+                //     source.close(); // otherwise EventSource auto-reconnects when the stream ends
+                // };
+                        
+                const response = await fetch(`/stream?prompt=${encodeURIComponent(prompt)}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP error: ${response.status}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = "";
+
+                while (true) {
+                    const { value, done } = await reader.read();
+
+                    if (done) break;
+// data : fnsgnsoghnesl \n\n
+                    buffer += decoder.decode(value, { stream: true });
+                    const parts = buffer.split("\n\n");
+                    buffer = parts.pop();
+
+                    for (const part of parts) {
+                        const line = part.replace(/^\n+/, (newlines) => {
+                            output.textContent += newlines;
+                            return "";
+                        });
+                        if (line.startsWith("data: ")) {
+                            output.textContent += line.slice(6);
+                        }
+                    }
+                }
+
+                buffer += decoder.decode();
+                if (buffer.startsWith("data: ")) {
+                    output.textContent += buffer.slice(6);
+                }
+            } catch (err) {
+                output.textContent += `\nError: ${err.message}`;
+            } finally {
+                generateBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
