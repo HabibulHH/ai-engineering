@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+data/*.pdf
+storage/chroma_db/
+storage/*.json
+.DS_Store
