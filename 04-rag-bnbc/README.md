@@ -151,3 +151,19 @@ Before using the collection in a RAG application, inspect:
 - A page containing formulas, symbols, units, or numbered clauses.
 
 Do not trust numerical or regulatory content until it has been checked against the original PDF.
+
+## 9. Ask questions (class 14: retrieval pipeline)
+
+Add your OpenRouter key to `.env` as `OPENROUTER_API_KEY` (see `.env.example`), install the two new packages, then:
+
+```powershell
+pip install -r requirements.txt
+python ask.py "What is a high rise building?"   # one question
+python ask.py                                    # interactive mode
+python ask.py --retrieve-only "..."              # retrieval only, no LLM call
+python ask.py --show-context "..."               # print the exact context sent to the LLM
+```
+
+Flow: `process_query` → `Retriever.retrieve` (embed query with the same BGE model → Chroma search → score filter + dedupe) → `build_context` (numbered chunks within a token budget) → `Generator.generate` (a free OpenRouter model, `google/gemma-4-31b-it:free` by default, answers only from context, with citations).
+
+Tune `TOP_K`, `MIN_SCORE` and `MAX_CONTEXT_TOKENS` in `.env`. If no chunk passes `MIN_SCORE`, the LLM is not called.
